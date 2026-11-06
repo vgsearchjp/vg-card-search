@@ -1,355 +1,222 @@
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
 
-export async function GET(
-  request: Request
-) {
-console.error("★★API開始★★");
-  console.log(
-  "request.url",
-  request.url
-);
+export async function GET(request: Request) {
+  const { searchParams } = new URL(request.url);
 
-const { searchParams } =
-  new URL(request.url);
+  const productId = Number(searchParams.get("productId"));
+  const url = searchParams.get("url");
 
-console.log(
-  "search productId",
-  searchParams.get("productId")
-);
-
-const productId =
-  Number(
-    searchParams.get("productId")
-  );
-
-const url =
-searchParams.get("url");
-
-console.log(
-  "productId",
-  productId
-);
-
-const expansion =
-  new URL(url!).searchParams.get("expansion");
-
-console.log("API開始");
-console.log("expansion", expansion);
-
-const cards: any[] = [];
-  
-
-  // 最初のページ
-  const firstUrl =
-    `https://cf-vanguard.com/cardlist/cardsearch/?expansion=${expansion}&view=image`;
-
-  const firstHtml = await fetch(firstUrl).then((r) => r.text());
-  console.log("firstHtml取得");
-
-  const firstCards = [
-    ...firstHtml.matchAll(
-      /cardno=([^"&]+)[\s\S]*?src="([^"]+)"[\s\S]*?alt="([^"]+)"/g
-    ),
-  ];
-
-  firstCards.forEach((m) => {
-    cards.push({
-      card_no: m[1],
-      image: m[2],
-      name: m[3],
-    });
-  });
-
-  for (let page = 2; page <= 20; page++) {
-    const url =
-      `https://cf-vanguard.com/cardlist/cardsearch_ex/?expansion=${expansion}&view=image&page=${page}`;
-
-    const html = await fetch(url).then((r) => r.text());
-
-    const matches = [
-      ...html.matchAll(
-        /cardno=([^"&]+)[\s\S]*?src="([^"]+)"[\s\S]*?alt="([^"]+)"/g
-      ),
-    ];
-
-    if (matches.length === 0) {
-      break;
-    }
-
-    matches.forEach((m) => {
-      cards.push({
-        card_no: m[1],
-        image: m[2],
-        name: m[3],
-      });
+  if (!url || !productId) {
+    return NextResponse.json({
+      success: false,
+      error: "URLまたはproductIdが不正です",
     });
   }
 
-const cardDetails: any[] = [];
+  const sourceUrl = new URL(url);
 
-for (const card of cards) {
+  const expansionParam =
+    sourceUrl.searchParams.get("expansion");
 
-  console.log(
-    "取得中",
-    card.card_no
+  const expansion =
+    expansionParam?.startsWith("expansion=")
+      ? expansionParam.replace("expansion=", "")
+      : expansionParam;
+
+  if (!expansion) {
+    return NextResponse.json({
+      success: false,
+      error: "expansionを取得できません",
+    });
+  }
+
+  // 公式カード一覧APIから全カードを取得
+  const apiBase =
+    "https://cf-vanguard.com/manage/card-list-user/list";
+
+  const firstUrl =
+    `${apiBase}?expansion=${expansion}&title=${expansion}&page=1&per_page=24&sort=new`;
+
+  const firstResponse = await fetch(firstUrl);
+
+  if (!firstResponse.ok) {
+    return NextResponse.json({
+      success: false,
+      error: `公式APIエラー: ${firstResponse.status}`,
+    });
+  }
+
+  const firstData = await firstResponse.json();
+
+  const cards: any[] = [...(firstData.items ?? [])];
+
+  const totalPages = Math.ceil(
+    firstData.total / firstData.perPage
   );
 
-  const detailUrl =
-    `https://cf-vanguard.com/cardlist/?cardno=${encodeURIComponent(card.card_no)}&expansion=${expansion}&view=image`;
+  for (let page = 2; page <= totalPages; page++) {
+    const pageUrl =
+      `${apiBase}?expansion=${expansion}&title=${expansion}&page=${page}&per_page=24&sort=new`;
 
-  const detailHtml =
-    await fetch(detailUrl)
-      .then((r) => r.text());
+    const pageResponse = await fetch(pageUrl);
 
-  const nation =
-    detailHtml.match(
-      /<div class="nation">(.*?)<\/div>/
-    )?.[1];
+    if (!pageResponse.ok) {
+      return NextResponse.json({
+        success: false,
+        error: `公式API ${page}ページ目の取得に失敗: ${pageResponse.status}`,
+      });
+    }
 
-  const race =
-    detailHtml.match(
-      /<div class="race">(.*?)<\/div>/
-    )?.[1];
+    const pageData = await pageResponse.json();
 
-  const grade =
-    detailHtml.match(
-      /<div class="grade">グレード\s*([0-9]+)<\/div>/
-    )?.[1];
+    cards.push(...(pageData.items ?? []));
+  }
 
-  const power =
-    detailHtml.match(
-      /<div class="power">パワー\s*([0-9]+)/
-    )?.[1];
+  if (cards.length !== Number(firstData.total)) {
+    return NextResponse.json({
+      success: false,
+      error: "カード取得件数が一致しません",
+      expected: firstData.total,
+      actual: cards.length,
+    });
+  }
 
-  const critical =
-    detailHtml.match(
-      /<div class="critical">クリティカル\s*([0-9]+)/
-    )?.[1];
+  let insertCount = 0;
+  let updateCount = 0;
+  let skipCount = 0;
 
-  const shield =
-    detailHtml.match(
-      /<div class="shield">シールド\s*([0-9]+)/
-    )?.[1];
+  const rows = cards.map((card, index) => ({
+    product_id: productId,
+    card_no: card.card_number,
+    card_name: card.card_name,
+    image_url: `https://cf-vanguard.com/wordpress/wp-content/images/cardlist/${card.picture}`,
+    sort_order: index,
 
-  const rarity =
-    detailHtml.match(
-      /<div class="rarity">(.*?)<\/div>/
-    )?.[1];
+    nation: card.country || null,
+    race: null,
 
-  const cardType =
-    detailHtml.match(
-      /<div class="type">(.*?)<\/div>/
-    )?.[1];
+    grade:
+      card.grade && card.grade !== "-"
+        ? card.grade
+        : null,
 
-  const skillIcon =
-    detailHtml.match(
-      /<div class="skill">(.*?)<\/div>/
-    )?.[1];
+    power:
+      card.power && card.power !== "-"
+        ? card.power
+        : null,
 
-  const cardText =
-    detailHtml.match(
-      /<div class="effect">(.*?)<\/div>/
-    )?.[1];
+    critical:
+      card.critical && card.critical !== "-"
+        ? card.critical
+        : null,
 
-  const flavorText =
-    detailHtml.match(
-      /<div class="flavor">(.*?)<\/div>/
-    )?.[1];
-  
- const illustrator =
-  detailHtml.match(
-    /<div class="illstrator">(.*?)<\/div>/
-  )?.[1];
+    shield:
+      card.shield && card.shield !== "-"
+        ? card.shield
+        : null,
 
-  const triggerType =
-  detailHtml.match(
-    /<div class="gift">(.*?)<\/div>/
-  )?.[1];
+    rarity: card.rare || null,
+    card_type: card.card_kind_name || null,
+    skill_icon: card.skill_icon || null,
+    card_text: card.text || null,
+    flavor_text: null,
+    illustrator: null,
 
-  cardDetails.push({
-  card_no: card.card_no,
-  nation,
-  race,
-  grade,
-  power,
-  critical,
-  shield,
-  rarity,
-  card_type: cardType,
-  skill_icon: skillIcon,
-  card_text: cardText,
-  flavor_text: flavorText,
-  illustrator,
-  trigger_type: triggerType,
-});
-}
+    trigger_type:
+      card.card_trigger && card.card_trigger !== "-"
+        ? card.card_trigger
+        : null,
+  }));
 
-console.log(
-  "詳細取得件数",
-  cardDetails.length
-);
-
-let insertCount = 0;
-let updateCount = 0;
-let skipCount = 0;
-
-const rows = cards.map((card, index) => {
-
-  const detail =
-    cardDetails.find(
-      (d) => d.card_no === card.card_no
-    );
-
-  return {
-  product_id: productId,
-  card_no: card.card_no,
-  card_name: card.name,
-  image_url: `https://cf-vanguard.com${card.image}`,
-  sort_order: index,
-
-  nation: detail?.nation ?? null,
-  race: detail?.race ?? null,
-  grade: detail?.grade ?? null,
-  power: detail?.power ?? null,
-  critical: detail?.critical ?? null,
-  shield: detail?.shield ?? null,
-  rarity: detail?.rarity ?? null,
-
-  card_type: detail?.card_type ?? null,
-  skill_icon: detail?.skill_icon ?? null,
-  card_text: detail?.card_text ?? null,
-  flavor_text: detail?.flavor_text ?? null,
-  illustrator:detail?.illustrator ?? null,
-  trigger_type:detail?.trigger_type ?? null,
-};
-});
-
-const { data: existingCards, error: loadError } =
-  await supabaseAdmin
+  const {
+    data: existingCards,
+    error: loadError,
+  } = await supabaseAdmin
     .from("cards")
     .select("*")
     .eq("product_id", productId);
 
-if (loadError) {
-
-  return Response.json({
-    success: false,
-    error: loadError,
-  });
-
-}
-
-for (const row of rows) {
-
-  const data =
-  existingCards?.find(
-    card => card.card_no === row.card_no
-  );
-
-  if (data) {
-
-const isSame =
-  data.card_name === row.card_name &&
-  data.image_url === row.image_url &&
-  data.nation === row.nation &&
-  data.race === row.race &&
-  Number(data.grade) === Number(row.grade) &&
-  Number(data.power) === Number(row.power) &&
-  Number(data.critical) === Number(row.critical) &&
-  Number(data.shield) === Number(row.shield) &&
-  data.rarity === row.rarity &&
-  data.card_type === row.card_type &&
-  data.skill_icon === row.skill_icon &&
-  data.trigger_type === row.trigger_type &&
-  data.card_text === row.card_text &&
-  data.flavor_text === row.flavor_text &&
-  data.illustrator === row.illustrator &&
-  data.sort_order === row.sort_order;
-console.log("比較カード", row.card_no);
-
-console.log("DB", {
-  card_name: data.card_name,
-  illustrator: data.illustrator,
-  trigger_type: data.trigger_type,
-  card_text: data.card_text,
-});
-
-console.log("取得", {
-  card_name: row.card_name,
-  illustrator: row.illustrator,
-  trigger_type: row.trigger_type,
-  card_text: row.card_text,
-});
-
-console.log("isSame", isSame);
-
-if (!isSame) {
-
-  console.log("差分あり", row.card_no);
-
-  Object.keys(row).forEach((key) => {
-
-    if ((data as any)[key] !== (row as any)[key]) {
-
-      console.log(
-  key,
-  "DB:",
-  (data as any)[key],
-  typeof (data as any)[key],
-  "取得:",
-  (row as any)[key],
-  typeof (row as any)[key]
-);
-
-    }
-
-  });
-
-}
-
-if (isSame) {
-  skipCount++;
-  continue;
-}
-
-    const { error: updateError } =
-      await supabaseAdmin
-        .from("cards")
-        .update(row)
-        .eq("id", data.id);
-
-    if (updateError) {
-      return Response.json({
-        success: false,
-        error: updateError,
-      });
-    }
-     updateCount++;
-
-  } else {
-
-    const { error: insertError } =
-      await supabaseAdmin
-        .from("cards")
-        .insert(row);
-
-    if (insertError) {
-      return Response.json({
-        success: false,
-        error: insertError,
-      });
-    }
-    insertCount++;
+  if (loadError) {
+    return NextResponse.json({
+      success: false,
+      error: loadError,
+    });
   }
 
-}
+  for (const row of rows) {
+    const data = existingCards?.find(
+      (card) => card.card_no === row.card_no
+    );
 
-return Response.json({
-  success: true,
-  count: rows.length,
-  insertCount,
-  updateCount,
-  skipCount,
-});
+    if (data) {
+      const isSame =
+        data.card_name === row.card_name &&
+        data.image_url === row.image_url &&
+        data.nation === row.nation &&
+        data.race === row.race &&
+        Number(data.grade) === Number(row.grade) &&
+        Number(data.power) === Number(row.power) &&
+        Number(data.critical) === Number(row.critical) &&
+        Number(data.shield) === Number(row.shield) &&
+        data.rarity === row.rarity &&
+        data.card_type === row.card_type &&
+        data.skill_icon === row.skill_icon &&
+        data.trigger_type === row.trigger_type &&
+        data.card_text === row.card_text &&
+        data.flavor_text === row.flavor_text &&
+        data.illustrator === row.illustrator &&
+        data.sort_order === row.sort_order;
+
+      if (isSame) {
+        skipCount++;
+        continue;
+      }
+
+      const { error: updateError } =
+        await supabaseAdmin
+          .from("cards")
+          .update(row)
+          .eq("id", data.id);
+
+      if (updateError) {
+        return NextResponse.json({
+          success: false,
+          failedCard: row.card_no,
+          error: updateError,
+        });
+      }
+
+      updateCount++;
+    } else {
+      const { error: insertError } =
+        await supabaseAdmin
+          .from("cards")
+          .insert(row);
+
+      if (insertError) {
+        console.error("カード登録失敗", {
+          card_no: row.card_no,
+          card_name: row.card_name,
+          error: insertError,
+        });
+
+        return NextResponse.json({
+          success: false,
+          failedCard: row.card_no,
+          error: insertError,
+        });
+      }
+
+      insertCount++;
+    }
+  }
+
+  return NextResponse.json({
+    success: true,
+    count: rows.length,
+    insertCount,
+    updateCount,
+    skipCount,
+  });
 }
