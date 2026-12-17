@@ -13358,13 +13358,16 @@ flex md:hidden
       )}
     </div>
 
-    <div className="flex flex-col gap-1">
-      <button
-        onClick={() => window.open(`https://www.square-bushiroad.com/phone/product-list?keyword=${encodedCardName}&Submit=検索`, "_blank")}
-        className="bg-slate-900 text-white py-2 rounded text-sm"
-      >
-        マスターズスクウェア
-      </button>
+<div className="flex flex-col gap-1">
+  <button
+    onClick={() => window.open(
+      `https://masters-square-cards.com/search?q=__ms_literal_v2__&type=product&ms_search=paged1&ms_words=${encodedCardName}&ms_scope=vanguard`,
+      "_blank"
+    )}
+    className="bg-slate-900 text-white py-2 rounded text-sm"
+  >
+    マスターズスクウェア
+  </button>
       {showShopPrices && (
         <input type="text" inputMode="numeric" pattern="[0-9]*" value={shopPrices[7] ?? ""} onChange={async (e) => {
   const value = e.target.value.replace(/[^0-9]/g, "");
