@@ -5137,11 +5137,11 @@ return (
 
   </div>
 )}
-   <div className="w-[100vw] min-w-[100vw] overflow-x-visible">
+<div className="w-[100vw] min-w-[100vw] overflow-x-visible">
 
 <div className="bg-slate-900 text-white">
   <div
-className="text-center py-3 text-2xl md:text-3xl font-bold cursor-pointer"
+className="hidden md:block text-center py-3 text-2xl md:text-3xl font-bold cursor-pointer"
 onClick={()=>{
 window.location.reload();
 }}
@@ -5340,168 +5340,144 @@ onClick={()=>{
 
 <div className="md:hidden">
 
-<div className="grid grid-cols-3 gap-2">
-<button
-  　onClick={() => {
+  {/* 上段：公式・タイトル・管理 */}
+  <div className="grid grid-cols-[1fr_2fr_1fr] items-center gap-2 mb-2">
+
+    <button
+      onClick={() => {
+        window.open(
+          "https://cf-vanguard.com/cardlist/",
+          "_blank"
+        );
+      }}
+      className="bg-white text-black py-2 px-1 text-sm whitespace-nowrap border hover:bg-gray-200"
+    >
+      公式
+    </button>
+
+<div
+  className="text-white text-center font-bold text-lg whitespace-nowrap cursor-pointer"
+  onClick={() => {
     setActiveTab("home");
     setHomeView("products");
     setSelectedHomeProduct(null);
     setSelectedHomeCard(null);
   }}
-  className="bg-white text-black py-2 px-2 text-sm md:text-base whitespace-nowrap border hover:bg-gray-200">
-  カード一覧
-</button>
-<button
-  onClick={() => {
-    setActiveTab("favorite");
-    setHomeView("products");
-    setSelectedHomeProduct(null);
-    setSelectedHomeCard(null);
-    loadFavoriteCards();
-  }}
-  className="bg-white text-black py-2 px-2 text-sm md:text-base whitespace-nowrap border hover:bg-gray-200">
-  お気に入り
-</button>
-
-<button
-  onClick={() => {
-    setActiveTab("tools");
-    setHomeView("products");
-    setSelectedHomeProduct(null);
-    setSelectedHomeCard(null);
-}}
-className="bg-white text-black py-2 px-2 text-sm md:text-base whitespace-nowrap border hover:bg-gray-200">
-  その他・ツール
-</button>
-</div>
-
-{role === "admin" ? (
-
-<div className="flex gap-2 mt-2">
-
-  <button
-    onClick={() => {
-      setActiveTab("deck");
-      setDeckView("list");
-      setHomeView("products");
-      setSelectedHomeProduct(null);
-      setSelectedHomeCard(null);
-    }}
-    className="bg-white text-black py-2 px-2 text-sm md:text-base whitespace-nowrap border hover:bg-gray-200"
-  >
-    　デッキ　
-  </button>
-
-  <button
-    onClick={() => {
-      window.open(
-        "https://cf-vanguard.com/cardlist/",
-        "_blank"
-      );
-    }}
-    className="bg-white text-black py-2 px-2 text-sm md:text-base whitespace-nowrap border hover:bg-gray-200"
-  >
-    　公式　
-  </button>
-
-  <button
-    onClick={() => {
-      setActiveTab("mypage");
-      setHomeView("products");
-      setSelectedHomeProduct(null);
-      setSelectedHomeCard(null);
-    }}
-    className="bg-white text-black py-2 px-2 text-sm md:text-base whitespace-nowrap border hover:bg-gray-200"
-  >
-     マイページ 
-  </button>
-
-<div className="relative">
-
-<button
-  onClick={() => setShowManageMenu(!showManageMenu)}
-  className="bg-white text-black py-2 px-2 text-sm md:text-base whitespace-nowrap border hover:bg-gray-200"
 >
-  管理 ▼
-</button>
-
-{showManageMenu && (
-<div className="absolute right-0 mt-1 w-36 bg-white border shadow-lg z-50 text-black">
-
-<button
-className="w-full text-left px-4 py-2 text-black hover:bg-gray-100"
-onClick={()=>{
-  setManageView("manage1");
-  setActiveTab("manage");
-  setShowManageMenu(false);
-}}
->
-管理1
-</button>
-
-<button
-className="w-full text-left px-4 py-2 text-black hover:bg-gray-100"
-onClick={()=>{
-  setManageView("manage2");
-  setActiveTab("manage");
-  setShowManageMenu(false);
-}}
->
-管理2
-</button>
-
-</div>
-)}
-
-</div>
+  VGカード検索
 </div>
 
-) : (
+    {role === "admin" ? (
+      <div className="relative">
+        <button
+          onClick={() => setShowManageMenu(!showManageMenu)}
+          className="bg-white text-black py-2 px-1 text-sm whitespace-nowrap border hover:bg-gray-200 w-full"
+        >
+          管理 ▼
+        </button>
 
-<div className="grid grid-cols-3 gap-2 mt-2">
+        {showManageMenu && (
+          <div className="absolute right-0 mt-1 w-36 bg-white border shadow-lg z-50 text-black">
 
-  <button
-    onClick={() => {
-      setActiveTab("deck");
-      setDeckView("list");
-      setHomeView("products");
-      setSelectedHomeProduct(null);
-      setSelectedHomeCard(null);
-    }}
-    className="bg-white text-black py-2 px-2 text-sm md:text-base whitespace-nowrap border hover:bg-gray-200"
-  >
-    デッキ
-  </button>
+            <button
+              className="w-full text-left px-4 py-2 hover:bg-gray-100"
+              onClick={() => {
+                setManageView("manage1");
+                setActiveTab("manage");
+                setShowManageMenu(false);
+              }}
+            >
+              管理1
+            </button>
 
-  <button
-    onClick={() => {
-      window.open(
-        "https://cf-vanguard.com/cardlist/",
-        "_blank"
-      );
-    }}
-    className="bg-white text-black py-2 px-2 text-sm md:text-base whitespace-nowrap border hover:bg-gray-200"
-  >
-    公式
-  </button>
+            <button
+              className="w-full text-left px-4 py-2 hover:bg-gray-100"
+              onClick={() => {
+                setManageView("manage2");
+                setActiveTab("manage");
+                setShowManageMenu(false);
+              }}
+            >
+              管理2
+            </button>
 
-  <button
-    onClick={() => {
-      setActiveTab("mypage");
-      setHomeView("products");
-      setSelectedHomeProduct(null);
-      setSelectedHomeCard(null);
-    }}
-    className="bg-white text-black py-2 px-2 text-sm md:text-base whitespace-nowrap border hover:bg-gray-200"
-  >
-    マイページ
-  </button>
+          </div>
+        )}
+      </div>
+    ) : (
+      <div />
+    )}
+
+  </div>
+
+  {/* 下段：メインメニュー */}
+  <div className="grid grid-cols-5 gap-1">
+
+    <button
+      onClick={() => {
+        setActiveTab("home");
+        setHomeView("products");
+        setSelectedHomeProduct(null);
+        setSelectedHomeCard(null);
+      }}
+      className="bg-white text-black py-3 px-0 text-xs whitespace-nowrap border hover:bg-gray-200"
+    >
+      カード
+    </button>
+
+    <button
+      onClick={() => {
+        setActiveTab("favorite");
+        setHomeView("products");
+        setSelectedHomeProduct(null);
+        setSelectedHomeCard(null);
+        loadFavoriteCards();
+      }}
+      className="bg-white text-black py-3 px-0 text-xs whitespace-nowrap border hover:bg-gray-200"
+    >
+      お気に入り
+    </button>
+
+    <button
+      onClick={() => {
+        setActiveTab("tools");
+        setHomeView("products");
+        setSelectedHomeProduct(null);
+        setSelectedHomeCard(null);
+      }}
+      className="bg-white text-black py-3 px-0 text-xs whitespace-nowrap border hover:bg-gray-200"
+    >
+      ツール
+    </button>
+
+    <button
+      onClick={() => {
+        setActiveTab("deck");
+        setDeckView("list");
+        setHomeView("products");
+        setSelectedHomeProduct(null);
+        setSelectedHomeCard(null);
+      }}
+      className="bg-white text-black py-3 px-0 text-xs whitespace-nowrap border hover:bg-gray-200"
+    >
+      デッキ
+    </button>
+
+    <button
+      onClick={() => {
+        setActiveTab("mypage");
+        setHomeView("products");
+        setSelectedHomeProduct(null);
+        setSelectedHomeCard(null);
+      }}
+      className="bg-white text-black py-3 px-0 text-xs whitespace-nowrap border hover:bg-gray-200"
+    >
+      マイページ
+    </button>
+
+  </div>
 
 </div>
-
-)}
-</div>
-
 </div>
 )}
 </div>
