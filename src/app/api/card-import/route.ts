@@ -1,6 +1,34 @@
 import { supabaseAdmin } from "@/lib/supabase-admin";
 import { NextResponse } from "next/server";
+// 公式カード詳細APIから種族を取得する
+async function fetchCardRace(
+  expansion: string,
+  expansionName: string,
+  cardNumber: string
+): Promise<string | null> {
+  const detailUrl = new URL(
+    "https://cf-vanguard.com/manage/card-list-user/detail"
+  );
 
+  detailUrl.searchParams.set("expansion", expansion);
+  detailUrl.searchParams.set("expansion_name", expansionName);
+  detailUrl.searchParams.set("cardno", cardNumber);
+  detailUrl.searchParams.set("defer_nav", "1");
+
+  const response = await fetch(detailUrl.toString(), {
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(
+      `詳細APIエラー: ${cardNumber} (${response.status})`
+    );
+  }
+
+  const data = await response.json();
+
+  return data.card?.tribe || null;
+}
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
 
@@ -15,6 +43,9 @@ export async function GET(request: Request) {
   }
 
   const sourceUrl = new URL(url);
+
+  const expansionName =
+  sourceUrl.searchParams.get("expansion_name") || "";
 
   const expansionParam =
     sourceUrl.searchParams.get("expansion");
@@ -82,6 +113,19 @@ export async function GET(request: Request) {
     });
   }
 
+// 全カードの種族を取得する
+const raceMap = new Map<string, string | null>();
+
+for (const card of cards) {
+  const race = await fetchCardRace(
+    expansion,
+    expansionName,
+    card.card_number
+  );
+
+  raceMap.set(card.card_number, race);
+}
+
   let insertCount = 0;
   let updateCount = 0;
   let skipCount = 0;
@@ -93,8 +137,8 @@ export async function GET(request: Request) {
     image_url: `https://cf-vanguard.com/wordpress/wp-content/images/cardlist/${card.picture}`,
     sort_order: index,
 
-    nation: card.country || null,
-    race: null,
+nation: card.country || null,
+race: raceMap.get(card.card_number) || null,
 
     grade:
       card.grade && card.grade !== "-"
