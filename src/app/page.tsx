@@ -1966,6 +1966,7 @@ const [memo, setMemo] = useState("");
 const [showShopPrices, setShowShopPrices] = useState(false);
 const [shopPrices, setShopPrices] = useState<Record<number, string>>({});
 const [favorite, setFavorite] = useState(false);
+const collectionSaveQueue = useRef<Record<number, Promise<void>>>({});
 const [wanted, setWanted] = useState(false);
 const [favoriteCards, setFavoriteCards] = useState<any[]>([]);
 const [wantedCards, setWantedCards] = useState<any[]>([]);
@@ -3539,30 +3540,34 @@ const resequenceCards = async () => {
 const loadCollection = async (
   cardId: number
 ) => {
-  const { data, error } =
-  await supabase
+  if (!user?.id) return;
+
+  const { data, error } = await supabase
     .from("card_collection")
     .select("*")
     .eq("card_id", cardId)
-    .eq("user_id", user?.id)
+    .eq("user_id", user.id)
+    .order("id", { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   if (error) {
-    setOwnedCount(0);
-    setCollectionData(null);
+    console.log("お気に入り情報の取得エラー:", error);
     return;
   }
 
   setCollectionData(data);
 
-if (!data) {
-  setOwnedCount(0);
-  setShortageCount(0);
-  setFavorite(false);
-  setWanted(false);
-  setShopPrices({});
-  return;
-}
+  if (!data) {
+    setOwnedCount(0);
+    setShortageCount(0);
+    setFavorite(false);
+    setWanted(false);
+    setMemo("");
+    setShopPrices({});
+    return;
+  }
+
   setOwnedCount(data.owned_count || 0);
   setShortageCount(data.shortage_count || 0);
   setFavorite(data.favorite || false);
@@ -3571,20 +3576,31 @@ if (!data) {
   setShopPrices(data.shop_prices || {});
 };
 const loadFavoriteCards = async () => {
+  if (!user?.id) return;
+
   const { data, error } = await supabase
     .from("card_collection")
     .select(`
-     *,
-     cards (*)
-  `)
-    .eq("favorite", true);
+      *,
+      cards (*)
+    `)
+    .eq("user_id", user.id)
+    .eq("favorite", true)
+    .order("created_at", { ascending: false });
 
   if (error) {
     console.log(error);
     return;
   }
 
-  setFavoriteCards(data || []);
+  // 同じカードが複数登録されていても、一覧には1枚だけ表示
+  const uniqueCards = Array.from(
+    new Map(
+      (data || []).map((item) => [item.card_id, item])
+    ).values()
+  );
+
+  setFavoriteCards(uniqueCards);
 };
 const loadWantedCards = async () => {
   const { data, error } = await supabase
@@ -4530,32 +4546,66 @@ const saveCollection = async (
   cardId: number,
   updates: any
 ) => {
+  if (!user?.id) return;
 
-  const { data, error } =
-  await supabase
-    .from("card_collection")
-    .select("*")
-    .eq("card_id", cardId)
-    .eq("user_id", user?.id)
-    .maybeSingle();
+  // 同じカードへの保存処理を順番に実行する
+  const previousSave =
+    collectionSaveQueue.current[cardId] ?? Promise.resolve();
 
-  if (!data) {
-
-    const result = await supabase
+  const currentSave = previousSave.then(async () => {
+    const { data, error } = await supabase
       .from("card_collection")
-      .insert({card_id: cardId,user_id: user?.id,...updates,});
-
-  } else {
-
-    const result = await supabase
-      .from("card_collection")
-      .update(updates)
+      .select("id")
       .eq("card_id", cardId)
-      .eq("user_id", user?.id);
+      .eq("user_id", user.id)
+      .limit(1)
+      .maybeSingle();
 
+    if (error) {
+      console.log("コレクション取得エラー:", error);
+      return;
+    }
+
+    if (data) {
+      // 既存データがあれば該当する行をすべて更新
+      const { error: updateError } = await supabase
+        .from("card_collection")
+        .update(updates)
+        .eq("card_id", cardId)
+        .eq("user_id", user.id);
+
+      if (updateError) {
+        console.log("コレクション更新エラー:", updateError);
+        return;
+      }
+    } else {
+      // データがない場合のみ新規登録
+      const { error: insertError } = await supabase
+        .from("card_collection")
+        .insert({
+          card_id: cardId,
+          user_id: user.id,
+          ...updates,
+        });
+
+      if (insertError) {
+        console.log("コレクション登録エラー:", insertError);
+        return;
+      }
+    }
+
+    await loadCollection(cardId);
+  });
+
+  collectionSaveQueue.current[cardId] = currentSave;
+
+  try {
+    await currentSave;
+  } finally {
+    if (collectionSaveQueue.current[cardId] === currentSave) {
+      delete collectionSaveQueue.current[cardId];
+    }
   }
-
-  loadCollection(cardId);
 };
 
 const deleteCard = async (id: number) => {
@@ -6229,11 +6279,11 @@ activeTab === "proxy" && (
       お気に入り一覧
     </h2>
     */}
-    <div className="grid grid-cols-1 gap-2 md:grid-cols-10 md:gap-4">
+    <div className="grid grid-cols-3 gap-2 md:grid-cols-10 md:gap-4">
       {favoriteCards.map((item) => (
         <div
           key={item.id}
-          className="border rounded p-1 md:p-3 bg-white cursor-pointer flex flex-row md:flex-col items-start gap-2"
+          className="border rounded p-1 md:p-3 bg-white cursor-pointer flex flex-col items-center gap-1 md:gap-2"
           onClick={() => {
             setPreviousTab("favorite");
             window.history.pushState({ view: "favorite-detail" }, "", "");
@@ -6249,11 +6299,17 @@ activeTab === "proxy" && (
             <img
               src={getCardImage(item.cards)}
               alt=""
-              className="w-20 shrink-0 object-contain md:w-full md:h-auto"
+              className="w-full object-contain"
             />
           )}
 
-          <div className="min-w-0 flex-1 md:w-full">
+          {/* スマホ版：不足枚数のみ */}
+          <div className="text-xs text-center md:hidden">
+            不足：{item.shortage_count || 0}
+          </div>
+
+          {/* PC版：カード名・所持数・不足数 */}
+          <div className="hidden md:block w-full">
             <div className="text-sm font-semibold break-words">
               {item.cards?.card_name}
             </div>
