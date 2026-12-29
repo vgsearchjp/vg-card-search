@@ -36,6 +36,7 @@ export default function Home() {
   const [user, setUser] = useState<any>(null);
   const [role, setRole] = useState("");
   const [showCollectionCounts, setShowCollectionCounts] = useState(true);
+  const [showCardNames, setShowCardNames] = useState(true);
   const [registrationApproval, setRegistrationApproval] = useState(false);
   const [pendingUsers, setPendingUsers] = useState<any[]>([]);
   const [loginEmail, setLoginEmail] = useState("");
@@ -1958,6 +1959,8 @@ const [productNation, setProductNation] = useState("");
 const [searchCardType,setSearchCardType]=useState("");
 const [homeView, setHomeView] = useState("products");
 const [selectedHomeCard, setSelectedHomeCard] = useState<any>(null);
+// カード一覧から詳細へ移動する前のスクロール位置を保存
+const cardListScrollPosition = useRef<number | null>(null);
 const [homeDetailFrom, setHomeDetailFrom] = useState<"cards" | "favorite" | "wanted">("cards");
 const [ownedCount, setOwnedCount] = useState(0);
 const [shortageCount, setShortageCount] = useState(0);
@@ -4896,13 +4899,13 @@ if (setting) {
 
 const { data } = await supabase
   .from("profiles")
-  .select("role, show_collection_counts")
+  .select("role, show_collection_counts, show_card_names")
   .eq("id", user.id)
   .single();
 
 setRole(data?.role || "");
 setShowCollectionCounts(data?.show_collection_counts ?? true);
-
+setShowCardNames(data?.show_card_names ?? true);
 setRole(data?.role || "");
 
   };
@@ -4918,6 +4921,26 @@ loadPendingUsers();
 loadBanCards();
 loadSelectionLimits();
 }, []);
+// カード詳細からカード一覧に戻ったときにスクロール位置を復元
+useEffect(() => {
+  if (
+    homeView !== "cards" ||
+    cardListScrollPosition.current === null
+  ) {
+    return;
+  }
+
+  const savedPosition = cardListScrollPosition.current;
+
+  requestAnimationFrame(() => {
+    window.scrollTo({
+      top: savedPosition,
+      behavior: "instant",
+    });
+
+    cardListScrollPosition.current = null;
+  });
+}, [homeView]);
 
 useEffect(() => {
 
@@ -12306,7 +12329,7 @@ onClick={() => {
   className="border bg-white px-3 py-2 text-sm md:text-base"
   onClick={() => setRarityView("normal")}
 >
-  通常レアリティ
+  通常
 </button>
 
 <button
@@ -12331,7 +12354,13 @@ className={`border bg-white px-3 py-2 text-sm md:text-base ${
         }
       }}
     >
-      {nation}
+      {({
+        "ドラゴンエンパイア": "ドラエン",
+        "ダークステイツ": "ダクステ",
+        "ブラントゲート": "ブラゲ",
+        "ケテルサンクチュアリ": "ケテル",
+        "リリカルモナステリオ": "リリモナ",
+      } as Record<string, string>)[nation] || nation}
     </button>
   ))}
 </div>
@@ -12536,7 +12565,7 @@ onClick={searchCards}
 </div>
 )}
 
-  <div className="grid grid-cols-2 md:grid-cols-10 gap-2 mt-6">
+  <div className="grid grid-cols-3 md:grid-cols-10 gap-2 mt-6">
   {cards
     .filter((card) => {
 
@@ -12577,7 +12606,10 @@ if (rarityView === "parallel") {
     <div
       key={card.id}
       className="border rounded p-2 md:p-3 w-full bg-white cursor-pointer hover:bg-gray-100"
-      onClick={() => {
+onClick={() => {
+      // カード一覧のスクロール位置を保存
+      cardListScrollPosition.current = window.scrollY;
+
       window.history.pushState(
        { view: "detail" },
        "",
@@ -12610,9 +12642,11 @@ if (rarityView === "parallel") {
   </div>
 )}
 
-      <div className="font-bold text-xs md:text-base">
-        {card.card_name}
-      </div>
+{showCardNames && (
+  <div className="font-bold text-xs md:text-base">
+    {card.card_name}
+  </div>
+)}
 
 {showCollectionCounts && (
   <div className="text-xs md:text-sm">
@@ -14967,6 +15001,36 @@ onChange={async (e) => {
   </div>
 </div>
 
+  <div className="border rounded p-4 mt-3 bg-white">
+    <label className="flex items-center justify-between gap-3">
+      <span>
+        カード一覧のカード名を表示
+      </span>
+      <input
+        type="checkbox"
+        checked={showCardNames}
+        onChange={async (e) => {
+          const checked = e.target.checked;
+
+          const { error } = await supabase
+            .from("profiles")
+            .update({
+              show_card_names: checked,
+            })
+            .eq("id", user.id);
+
+          if (error) {
+            alert("設定の保存に失敗しました");
+            console.error(error);
+            return;
+          }
+
+          setShowCardNames(checked);
+        }}
+        className="h-5 w-5"
+      />
+    </label>
+  </div>
 
 {role === "admin" && (
 
