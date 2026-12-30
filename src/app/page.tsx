@@ -10603,7 +10603,6 @@ className="w-[50px] h-[73px] [@media(min-width:768px)_and_(hover:hover)_and_(poi
 )}
 </select>
 </div>
-
 <div className="mt-2 mb-4 flex items-center justify-between gap-0">
 <label
   htmlFor="includeNationless"
@@ -10664,7 +10663,7 @@ setHideSameCard(e.target.checked);
 </div>
 
 
-<div id="deck-search-sticky-area" className="mb-2">
+<div className="mb-2">
 
 <div className="flex gap-2">
 
@@ -11130,7 +11129,6 @@ gap-1
 
 h-[calc(100dvh-180px)]
 overflow-y-auto
-overscroll-contain
 
 md:h-[780px]
 md:overflow-y-auto
