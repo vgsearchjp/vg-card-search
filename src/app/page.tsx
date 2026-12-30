@@ -2706,7 +2706,11 @@ if (cache && cache.length > 0) {
 
 if (
   count === cache.length &&
-  cache.every((card: any) => card.products?.product_code)
+  cache.every(
+    (card: any) =>
+      card.products?.product_code &&
+      card.card_text !== undefined
+  )
 ) {
   return cache;
 }
@@ -2715,10 +2719,11 @@ if (
 const { data, error } = await supabase
   .from("cards")
   .select(`
-    id,
-    card_no,
-    card_name,
-    image_url,
+id,
+card_no,
+card_name,
+card_text,
+image_url,
     nation,
     grade,
     rarity,
@@ -2735,8 +2740,6 @@ products (
   })
   .order("sort_order");
 
-alert(`Supabase:${data?.length ?? 0} Error:${error ? "YES" : "NO"}`);
-
   if (error) {
 
     console.log(error);
@@ -2745,15 +2748,11 @@ alert(`Supabase:${data?.length ?? 0} Error:${error ? "YES" : "NO"}`);
 
   }
 
-
-
 await saveAllCardsCache(data || []);
 
 return data || [];
 
 };
-
-
 
 const getSpecialParallelCardIds = (cards: any[]) => {
   const groups = new Map<string, any[]>();
@@ -3948,16 +3947,17 @@ const loadCardsByNation = async (
   const { data, error } = await supabase
     .from("cards")
     .select(`
-      id,
-      card_no,
-      card_name,
-      image_url,
-      nation,
-      grade,
-      rarity,
-      card_type,
-      trigger_type,
-      sort_order,
+id,
+card_no,
+card_name,
+card_text,
+image_url,
+nation,
+grade,
+rarity,
+card_type,
+trigger_type,
+sort_order,
 products (
   product_code,
   sort_order
@@ -4011,7 +4011,14 @@ const loadNationCards = async (
 ) => {
 
 const type = cardType ?? searchCardType;
-const g = grade ?? searchGrade;
+const g =
+  deckMode === "ride"
+    ? rideSelectMode === "g3" ? "3"
+    : rideSelectMode === "g2" ? "2"
+    : rideSelectMode === "g1" ? "1"
+    : rideSelectMode === "g0" ? "0"
+    : grade ?? searchGrade
+    : grade ?? searchGrade;
 const r = rarity ?? searchRarity;
 const p = parallel ?? searchParallel;
 const k = keyword ?? cardSearch;
@@ -5115,45 +5122,47 @@ const copyCardName = () => {
 };
 
 const displayDeckSearchCards = hideSameCard
-  ? Array.from(
+  ? (() => {
+      // 通常カードとアイコンカードを別々に管理
+      const normalCards = new Map<string, any>();
+      const iconCards = new Map<string, any>();
 
-      deckSearchCards.reduce((map, card) => {
-
+      deckSearchCards.forEach((card: any) => {
         const isIconCard =
-          /【.*アイコン】/.test(card.card_text ?? "");
+          (card.card_text ?? "").includes("アイコン");
 
-        const iconMatch =(card.card_text ?? "").match(/【(.+?アイコン)】/);
+        // アイコンカードはアイコンカード内だけで同名判定
+        const targetMap = isIconCard ? iconCards : normalCards;
 
-       const key =isIconCard? `icon-${iconMatch?.[1] ?? card.card_name}`: card.card_name;
-
-       const current = map.get(key);
+        const key = card.card_name;
+        const current = targetMap.get(key);
 
         if (!current) {
-          map.set(key, card);
-          return map;
+          targetMap.set(key, card);
+          return;
         }
-       
-        const normalRarity =
-        allNormalRarities.includes(card.rarity);
-
-        const currentNormalRarity =
-        allNormalRarities.includes(current.rarity);
 
         const currentOrder =
-          current.products?.sort_order ?? 999999;
+          current.products?.sort_order ?? -1;
 
         const newOrder =
-          card.products?.sort_order ?? 999999;
+          card.products?.sort_order ?? -1;
 
-        if (normalRarity &&!currentNormalRarity) {map.set(key, card);}else if (normalRarity === currentNormalRarity &&newOrder > currentOrder) {
-          map.set(key, card);
-          }
+        if (newOrder > currentOrder) {
+          targetMap.set(key, card);
+        }
+      });
 
-        return map;
+      // 両グループの採用カードだけ表示
+      const visibleIds = new Set([
+        ...Array.from(normalCards.values()).map(card => card.id),
+        ...Array.from(iconCards.values()).map(card => card.id),
+      ]);
 
-      }, new Map<string, any>()).values()
-
-    )
+      return deckSearchCards.filter((card: any) =>
+        visibleIds.has(card.id)
+      );
+    })()
   : deckSearchCards;
 
 const displayTemporaryCards = temporaryCards.map((card) => ({
@@ -5167,8 +5176,6 @@ const displayTemporaryCards = temporaryCards.map((card) => ({
 
 return (
   <main className="overflow-x-visible">
-
-
 {storageLoading && (
   <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
 
@@ -10527,7 +10534,7 @@ className="w-[50px] h-[73px] [@media(min-width:768px)_and_(hover:hover)_and_(poi
 {deckView === "edit" && (
 
     <>
-<div className="flex flex-col md:flex-row gap-6 items-start">
+<div className="flex flex-col md:flex-row gap-6 items-start -mx-2">
 
 <div className="flex-1">
 
@@ -10751,11 +10758,13 @@ deckMode==="finisher"
   );
 
 }}
-  className={`border rounded w-[55px] h-[45px] overflow-hidden cursor-pointer ${
-   rideSelectMode === "g3"
-  ? "bg-yellow-300"
-  : "bg-white"
-  }`}
+className={`border rounded w-[55px] h-[45px] overflow-hidden cursor-pointer ${
+  rideSelectMode === "g3"
+    ? "bg-yellow-300 border-red-500 border-2"
+    : rideG3
+      ? "bg-blue-500 text-white border-black"
+      : "bg-yellow-300 border-black"
+}`}
 >
 
   <div
@@ -10787,11 +10796,13 @@ deckMode==="finisher"
   );
 
 }}
-  className={`border rounded w-[55px] h-[45px] overflow-hidden cursor-pointer ${
-    rideSelectMode === "g2"
-  ? "bg-yellow-300"
-  : "bg-white"
-  }`}
+className={`border rounded w-[55px] h-[45px] overflow-hidden cursor-pointer ${
+  rideSelectMode === "g2"
+    ? "bg-yellow-300 border-red-500 border-2"
+    : rideG3
+      ? "bg-blue-500 text-white border-black"
+      : "bg-yellow-300 border-black"
+}`}
 >
   <div
   className="
@@ -10822,11 +10833,13 @@ deckMode==="finisher"
   );
 
 }}
-  className={`border rounded w-[55px] h-[45px] overflow-hidden cursor-pointer ${
-    rideSelectMode === "g1"
-  ? "bg-yellow-300"
-  : "bg-white"
-  }`}
+className={`border rounded w-[55px] h-[45px] overflow-hidden cursor-pointer ${
+  rideSelectMode === "g1"
+    ? "bg-yellow-300 border-red-500 border-2"
+    : rideG3
+      ? "bg-blue-500 text-white border-black"
+      : "bg-yellow-300 border-black"
+}`}
 >
   <div
   className="
@@ -10857,11 +10870,13 @@ deckMode==="finisher"
   );
 
 }}
-  className={`border rounded w-[55px] h-[45px] overflow-hidden cursor-pointer ${
-    rideSelectMode === "g0"
-  ? "bg-yellow-300"
-  : "bg-white"
-  }`}
+className={`border rounded w-[55px] h-[45px] overflow-hidden cursor-pointer ${
+  rideSelectMode === "g0"
+    ? "bg-yellow-300 border-red-500 border-2"
+    : rideG3
+      ? "bg-blue-500 text-white border-black"
+      : "bg-yellow-300 border-black"
+}`}
 >
   <div
   className="
@@ -10902,11 +10917,13 @@ setDeckSearchCards(
 );
 
 }}
-  className={`border rounded w-[55px] h-[45px] overflow-hidden cursor-pointer ${
-    rideSelectMode === "generator"
-  ? "bg-yellow-300"
-  : "bg-white"
-  }`}
+className={`border rounded w-[55px] h-[45px] overflow-hidden cursor-pointer ${
+  rideSelectMode === "generator"
+    ? "bg-yellow-300 border-red-500 border-2"
+    : rideGenerator
+      ? "bg-blue-500 text-white border-black"
+      : "bg-yellow-300 border-black"
+}`}
 >
 
   <div
@@ -10923,28 +10940,7 @@ setDeckSearchCards(
 </div>
 
 </div>
-
-<div className="mb-2 text-blue-600 font-bold">
-
-  {rideSelectMode === "g3" &&
-    "G3選択中"}
-
-  {rideSelectMode === "g2" &&
-    "G2選択中"}
-
-  {rideSelectMode === "g1" &&
-    "G1選択中"}
-
-  {rideSelectMode === "g0" &&
-    "G0選択中"}
-
-  {rideSelectMode ===
-    "generator" &&
-    "ジェネレーター選択中"}
-
 </div>
-
-   </div>
 
 </div>
 
@@ -11129,7 +11125,7 @@ flex-wrap
 items-start
 content-start
 justify-start
-gap-2
+gap-1
 
 h-[900px]
 overflow-y-auto
@@ -11139,8 +11135,6 @@ md:overflow-y-auto
 "
 >
 
-
-
 {(showTemporaryCards
   ? [...displayTemporaryCards, ...displayDeckSearchCards]
   : displayDeckSearchCards
@@ -11149,7 +11143,7 @@ md:overflow-y-auto
 
     <div
       key={card.id}
-      className="w-[105px] cursor-pointer hover:opacity-80"
+      className="w-[115px] cursor-pointer hover:opacity-80"
       onClick={() => {
 
   if (deckMode === "ride") {
@@ -11232,7 +11226,7 @@ text-xs
 <img
   src={getCardImage(card)}
   alt={card.card_name}
-  className="w-full h-[150px] object-contain border"
+  className="w-full h-[165px] object-contain border"
 />
 
 <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2 bg-black/70 text-white font-bold">
