@@ -5012,41 +5012,9 @@ const handleBack = () => {
 
 useEffect(() => {
 
-  const handleScroll = () => {
+  setShowDeckButton(activeTab === "deck");
 
-    const searchResult =
-      document.getElementById(
-        "search-result"
-      );
-
-    if (!searchResult) return;
-
-    const rect =
-      searchResult.getBoundingClientRect();
-
-    setShowDeckButton(
-      rect.top < window.innerHeight
-    );
-
-  };
-
-  window.addEventListener(
-    "scroll",
-    handleScroll
-  );
-
-  handleScroll();
-
-  return () => {
-
-    window.removeEventListener(
-      "scroll",
-      handleScroll
-    );
-
-  };
-
-}, []);
+}, [activeTab]);
 
 useEffect(() => {
 
@@ -11694,20 +11662,20 @@ onClick={()=>addToFinisherDeck(item.card)}
 {/* スマホ用デッキボタン */}
 {showDeckButton && (
 
-<button
-  onClick={() => setShowDeckModal(true)}
-  className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-blue-500 text-white border-2 border-black px-6 py-2 rounded font-bold md:hidden z-50"
->
+  <button
+    onClick={() => setShowDeckModal(true)}
+    className="fixed bottom-6 right-4 bg-blue-500 text-white border-2 border-black px-5 py-2 rounded font-bold md:hidden z-50"
+  >
 
-  <div className="text-base text-center">
-  デッキ
-</div>
+    <div className="text-base text-center">
+      デッキ
+    </div>
 
-<div className="text-sm text-center">
-  {mainDeck.length}/50 ・ {gDeck.length}/16
-</div>
+    <div className="text-sm text-center">
+      {mainDeck.length}/50 ・ {gDeck.length}/16
+    </div>
 
-</button>
+  </button>
 
 )}
 
