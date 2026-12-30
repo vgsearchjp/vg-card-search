@@ -10603,7 +10603,15 @@ className="w-[50px] h-[73px] [@media(min-width:768px)_and_(hover:hover)_and_(poi
 )}
 </select>
 </div>
-<div className="mt-2 mb-4 flex items-center justify-between gap-0">
+
+</div>
+
+<div
+  id="deck-search-sticky-area"
+ className="sticky top-[env(safe-area-inset-top)] z-30 flex flex-col md:static"
+>
+
+<div className="shrink-0 mt-2 mb-4 flex items-center justify-between gap-0">
 <label
   htmlFor="includeNationless"
   className="flex items-center gap-1 whitespace-nowrap text-base"
@@ -10659,9 +10667,6 @@ setHideSameCard(e.target.checked);
 </label>
 
 </div>
-
-</div>
-
 
 <div className="mb-2">
 
@@ -11116,7 +11121,7 @@ onClick={() => {
   </div>
 
 </div>
-
+</div>
 <div
 className="
 mt-0
