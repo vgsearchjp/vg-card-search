@@ -10531,10 +10531,10 @@ className="w-[50px] h-[73px] [@media(min-width:768px)_and_(hover:hover)_and_(poi
 
 <div className="flex-1">
 
-  <div className="flex flex-row gap-3 mb-2 items-center flex-wrap">
+  <div className="flex flex-row gap-2 mb-2 items-center flex-nowrap">
 
         <input
-          className="border p-3 w-full md:w-[300px]"
+          className="border p-2 flex-1 min-w-0 w-0 md:w-[300px]"
           placeholder="デッキ名"
           value={deckName}
           onChange={(e) =>
@@ -10544,7 +10544,7 @@ className="w-[50px] h-[73px] [@media(min-width:768px)_and_(hover:hover)_and_(poi
 
 <button
   onClick={saveDeck}
-  className="bg-green-600 text-white w-[70px] h-[42px] rounded text-sm shrink-0"
+  className="bg-green-600 text-white w-[60px] h-[38px] rounded text-sm shrink-0"
 >
   保存
 </button>
@@ -10553,32 +10553,35 @@ className="w-[50px] h-[73px] [@media(min-width:768px)_and_(hover:hover)_and_(poi
   onClick={() => {
     setDeckView("list");
   }}
-  className="bg-gray-500 text-white w-[60px] h-[42px] rounded text-sm shrink-0"
+  className="bg-gray-500 text-white w-[52px] h-[38px] rounded text-sm shrink-0"
 >
   戻る
 </button>
 
 <button
   onClick={() => setShowLimitModal(true)}
-  className="bg-red-600 text-white px-4 py-2 rounded hover:bg-red-700"
+  className="bg-red-600 text-white w-[52px] h-[38px] rounded text-sm shrink-0"
 >
-  制限カード
+  制限
 </button>
 
 </div>
 
 <div className="mb-2">
 
-<div className="font-bold mb-2">
-    国家選択
-</div>
-<select
-  className="border p-3 w-[300px]"
-  value={deckNation}
-  onChange={(e)=>{
-  setDeckNation(e.target.value);
-  loadNationCards(e.target.value);}}
->
+<div className="flex items-center gap-2">
+  <span className="font-bold whitespace-nowrap">
+    国家:
+  </span>
+
+  <select
+    className="border p-3 w-[300px] max-w-full"
+    value={deckNation}
+    onChange={(e)=>{
+      setDeckNation(e.target.value);
+      loadNationCards(e.target.value);
+    }}
+  >
 <option value="">
   国家を選択
 </option>
@@ -10591,12 +10594,12 @@ className="w-[50px] h-[73px] [@media(min-width:768px)_and_(hover:hover)_and_(poi
 </option>
 )
 )}
-
 </select>
-<div className="mt-2 mb-4 flex items-center gap-6">
+</div>
+<div className="mt-2 mb-4 flex items-center justify-between gap-0">
 <label
   htmlFor="includeNationless"
-  className="flex items-center gap-2 cursor-pointer"
+  className="flex items-center gap-1 whitespace-nowrap text-base"
 >
   <input
     type="checkbox"
@@ -10618,10 +10621,10 @@ className="w-[50px] h-[73px] [@media(min-width:768px)_and_(hover:hover)_and_(poi
       );
     }}
   />
-  無国家も表示
+  無国家表示
 </label>
 
-<label className="flex items-center gap-2">
+<label className="flex items-center gap-1 whitespace-nowrap text-base">
 <input
 type="checkbox"
 checked={hideSameCard}
@@ -10629,10 +10632,10 @@ onChange={(e)=>{
 setHideSameCard(e.target.checked);
 }}
 />
-同名カードを非表示
+同名非表示
 </label>
 
-<label className="flex items-center gap-2 cursor-pointer">
+<label className="flex items-center gap-1 whitespace-nowrap text-base">
   <input
     type="checkbox"
     checked={showTemporaryCards}
@@ -10645,7 +10648,7 @@ setHideSameCard(e.target.checked);
   }
 }}
   />
-  仮カードを表示
+  仮カード
 </label>
 
 </div>
@@ -10655,11 +10658,7 @@ setHideSameCard(e.target.checked);
 
 <div className="mb-2">
 
-  <div className="font-bold mb-2">
-    デッキ選択
-  </div>
-
-  <div className="flex gap-2">
+<div className="flex gap-2">
 
 <button
 onClick={() => {
@@ -10731,17 +10730,11 @@ deckMode==="finisher"
 
 </div>
 
+  {deckMode === "ride" && (
 
+<div className="mb-4">
 
-{deckMode === "ride" && (
-
-<div className="mb-6">
-
-<div className="font-bold mb-2">
-    ライドデッキ
-  </div>
-
-  <div className="flex gap-2 flex-wrap">
+  <div className="flex gap-2 flex-wrap mt-3">
 
     <div
   onClick={() => {
@@ -10931,7 +10924,7 @@ setDeckSearchCards(
 
 </div>
 
-<div className="mb-4 text-blue-600 font-bold">
+<div className="mb-2 text-blue-600 font-bold">
 
   {rideSelectMode === "g3" &&
     "G3選択中"}
@@ -11015,123 +11008,122 @@ onClick={() => {
 
 </div>
 
-<div className="flex gap-4 mt-4 flex-wrap">
+<div className="mt-4 flex items-start gap-2 w-full max-w-full min-w-0 overflow-hidden">
 
-<select value={searchCardType}onChange={(e)=>{const value = e.target.value;setSearchCardType(value);loadNationCards(deckNation,value,searchGrade,searchRarity,searchParallel,cardSearch,includeNationless);}}className="border p-2 w-[165px]">
-<option value="">カードタイプ</option>
-<option value="ノーマルユニット">ノーマルユニット</option>
-<option value="トリガーユニット">トリガーユニット</option>
-<option value="Gユニット">Gユニット</option>
-<option value="ノーマルオーダー">ノーマルオーダー</option>
-<option value="ブリッツオーダー">ブリッツオーダー</option>
-<option value="セットオーダー">セットオーダー</option>
-<option value="トリガーオーダー">トリガーオーダー</option>
-<option value="ライドデッキクレスト">ライドデッキクレスト</option>
-<option value="必殺技">必殺技</option>
-<option value="その他">その他</option>
-</select>
+  {/* リセットボタン：左端固定 */}
+  <button
+    onClick={resetDeckFilters}
+    className="bg-gray-500 text-white w-[44px] h-[42px] rounded shrink-0 flex items-center justify-center text-xl"
+  >
+    ×
+  </button>
 
-<select value={searchGrade} onChange={(e)=>{const value=e.target.value;setSearchGrade(value);loadNationCards(deckNation,searchCardType,value);}}
-className="border p-2 w-[120px]">
-<option value="">グレード</option>
-<option value="0">G0</option>
-<option value="1">G1</option>
-<option value="2">G2</option>
-<option value="3">G3</option>
-<option value="4">G4</option>
-<option value="5">G5以上</option>
-</select>
+  {/* 絞り込みプルダウン：横スクロール */}
+  <div className="flex w-0 flex-1 min-w-0 gap-4 overflow-x-auto overflow-y-hidden whitespace-nowrap pb-2">
 
-<select value={searchRarity} onChange={(e)=>{const value=e.target.value;setSearchRarity(value);loadNationCards(deckNation,searchCardType,searchGrade,value);}} 
-className="border p-2 w-[140px]">
-<option value="">レアリティ</option>
-{rarityList.map((r)=>(
-<option key={r} value={r}>{r}</option>
-))}
-</select>
+    <select
+      value={searchCardType}
+      onChange={(e)=>{
+        const value = e.target.value;
+        setSearchCardType(value);
+        loadNationCards(deckNation,value,searchGrade,searchRarity,searchParallel,cardSearch,includeNationless);
+      }}
+      className="border p-2 w-[165px] shrink-0"
+    >
+      <option value="">カードタイプ</option>
+      <option value="ノーマルユニット">ノーマルユニット</option>
+      <option value="トリガーユニット">トリガーユニット</option>
+      <option value="Gユニット">Gユニット</option>
+      <option value="ノーマルオーダー">ノーマルオーダー</option>
+      <option value="ブリッツオーダー">ブリッツオーダー</option>
+      <option value="セットオーダー">セットオーダー</option>
+      <option value="トリガーオーダー">トリガーオーダー</option>
+      <option value="ライドデッキクレスト">ライドデッキクレスト</option>
+      <option value="必殺技">必殺技</option>
+      <option value="その他">その他</option>
+    </select>
 
-<select
-value={searchTrigger}
-onChange={(e)=>{
+    <select
+      value={searchGrade}
+      onChange={(e)=>{
+        const value=e.target.value;
+        setSearchGrade(value);
+        loadNationCards(deckNation,searchCardType,value);
+      }}
+      className="border p-2 w-[120px] shrink-0"
+    >
+      <option value="">グレード</option>
+      <option value="0">G0</option>
+      <option value="1">G1</option>
+      <option value="2">G2</option>
+      <option value="3">G3</option>
+      <option value="4">G4</option>
+      <option value="5">G5以上</option>
+    </select>
 
-const value = e.target.value;
+    <select
+      value={searchRarity}
+      onChange={(e)=>{
+        const value=e.target.value;
+        setSearchRarity(value);
+        loadNationCards(deckNation,searchCardType,searchGrade,value);
+      }}
+      className="border p-2 w-[140px] shrink-0"
+    >
+      <option value="">レアリティ</option>
+      {rarityList.map((r)=>(
+        <option key={r} value={r}>{r}</option>
+      ))}
+    </select>
 
-setSearchTrigger(value);
+    <select
+      value={searchTrigger}
+      onChange={(e)=>{
+        const value = e.target.value;
+        setSearchTrigger(value);
+        loadNationCards(
+          deckNation,
+          searchCardType,
+          searchGrade,
+          searchRarity,
+          searchParallel,
+          cardSearch,
+          includeNationless,
+          value
+        );
+      }}
+      className="border p-2 w-[140px] shrink-0"
+    >
+      <option value="">トリガー</option>
+      <option value="クリティカルトリガー＋10000">クリティカル</option>
+      <option value="ドロートリガー＋10000">ドロー</option>
+      <option value="フロントトリガー＋10000">フロント</option>
+      <option value="ヒールトリガー＋10000">ヒール</option>
+      <option value="オーバートリガー＋100000000">オーバー</option>
+      <option value="スタンドトリガー＋10000">スタンド</option>
+    </select>
 
-loadNationCards(
-  deckNation,
-  searchCardType,
-  searchGrade,
-  searchRarity,
-  searchParallel,
-  cardSearch,
-  includeNationless,
-  value
-);
+    <select
+      value={searchParallel}
+      onChange={(e)=>{
+        const value=e.target.value;
+        setSearchParallel(value);
+        loadNationCards(deckNation,searchCardType,searchGrade,searchRarity,value);
+      }}
+      className="border p-2 w-[140px] shrink-0"
+    >
+      <option value="">表示</option>
+      <option value="normal">通常</option>
+      <option value="parallel">パラレル</option>
+    </select>
 
-}}
-className="border p-2 w-[140px]"
->
-
-<option value="">トリガー</option>
-
-<option value="クリティカルトリガー＋10000">
-クリティカル
-</option>
-
-<option value="ドロートリガー＋10000">
-ドロー
-</option>
-
-<option value="フロントトリガー＋10000">
-フロント
-</option>
-
-<option value="ヒールトリガー＋10000">
-ヒール
-</option>
-
-<option value="オーバートリガー＋100000000">
-オーバー
-</option>
-
-<option value="スタンドトリガー＋10000">
-スタンド
-</option>
-
-</select>
-
-<select value={searchParallel} onChange={(e)=>{const value=e.target.value;setSearchParallel(value);loadNationCards(deckNation,searchCardType,searchGrade,searchRarity,value);}} 
-className="border p-2 w-[140px]">
-<option value="">表示</option>
-<option value="normal">通常</option>
-<option value="parallel">パラレル</option>
-</select>
-
-<button
-onClick={resetDeckFilters}
-className="bg-gray-500 text-white px-4 rounded"
->
-リセット
-</button>
+  </div>
 
 </div>
 
-<div className="border-t mt-4 pt-4">
-
-{/* デッキ作成検索表示 */}
 <div
-  id="search-result"
-  className="font-bold text-xl mb-2"
->
-  検索結果
-</div>
-
-</div>
-
-  <div
 className="
-mt-4
+mt-0
 flex
 flex-wrap
 items-start
@@ -11157,7 +11149,7 @@ md:overflow-y-auto
 
     <div
       key={card.id}
-      className="w-[100px] cursor-pointer hover:opacity-80"
+      className="w-[105px] cursor-pointer hover:opacity-80"
       onClick={() => {
 
   if (deckMode === "ride") {
@@ -11240,7 +11232,7 @@ text-xs
 <img
   src={getCardImage(card)}
   alt={card.card_name}
-  className="w-full h-[140px] object-contain border"
+  className="w-full h-[150px] object-contain border"
 />
 
 <div className="absolute bottom-0 left-0 right-0 flex items-center justify-between px-2 bg-black/70 text-white font-bold">
@@ -11517,7 +11509,7 @@ addToFinisherDeck(card);
   </div>
 )}
 
-  <div className="flex gap-2 flex-wrap">
+  <div className="flex gap-2 flex-wrap mt-1">
 
   {gDeckGrouped.map((item: any) => (
 
@@ -11632,7 +11624,7 @@ item.card.card_no
   </div>
 )}
 
-<div className="flex gap-2 flex-wrap">
+<div className="flex gap-2 flex-wrap mt-1">
 
   {finisherDeckGrouped.map((item:any)=>(
 
